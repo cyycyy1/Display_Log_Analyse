@@ -1,0 +1,87 @@
+{
+  "version": "2.4",
+  "host": {
+    "id": "chery_icc2_8155",
+    "display_name": "Chery 8155",
+    "adapter_id": "chery"
+  },
+  "protocols": {
+    "touch": "desay8155"
+  },
+  "device_mapping": {
+    "中控": "ivi_touch",
+    "仪表": "cluster_touch"
+  },
+  "touch_trace": {
+    "web_parser_type": {
+      "中控": "desay8155",
+      "仪表": "desay8155"
+    },
+    "timezone": 8,
+    "executable": "",
+    "web_parser_type_default": "desay8155"
+  },
+  "extract": {
+    "input_type": "extracted",
+    "main_archive": "QNXRunInfo.tar.gz"
+  },
+  "log_sources": {
+    "archive_paths": [],
+    "directory_rules": [
+      {
+        "extension": ".log",
+        "directory": "logical"
+      },
+      {
+        "extension": ".gz",
+        "directory": "logical"
+      }
+    ],
+    "ignored_extensions": [
+      ".txt"
+    ],
+    "logical_archives": [
+      {
+        "path": "var/qnxruninfo/qnxlog/QNXLogPackage.tar.gz",
+        "log_root": "sysinfo/qnxlogs",
+        "root_patterns": [
+          "[0-9]*.log"
+        ],
+        "current_patterns": [
+          "slog2info1.log",
+          "slog2info2.log"
+        ],
+        "pack_directory": "pack",
+        "pack_pattern": "*.tar.gz",
+        "pack_member_pattern": "*.log",
+        "max_members": 128,
+        "max_total_bytes": 2147483648,
+        "max_pack_member_bytes": 67108864
+      }
+    ],
+    "expanded_log_sources": [
+      {
+        "path_suffix": "qnxlogs",
+        "root_patterns": [
+          "[0-9]*.log"
+        ],
+        "current_patterns": [
+          "slog2info1.log",
+          "slog2info2.log"
+        ],
+        "pack_directory": "pack",
+        "pack_pattern": "*.tar.gz",
+        "pack_member_pattern": "*.log",
+        "max_pack_member_bytes": 67108864
+      }
+    ]
+  },
+  "time_regex": "^(\\d{4}-\\d{2}-\\d{2}) (\\d{2}:\\d{2}:\\d{2})",
+  "log_filters": {
+    "info_key": "[INFO]:",
+    "functions": [
+      "ads_process_messages",
+      "display_process_tp_point"
+    ]
+  }
+}

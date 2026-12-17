@@ -1,0 +1,29 @@
+from services.product_service import ProductService
+
+
+def _line(payload, device="ivi_touch"):
+    return f"2026-07-20 11:29:52.083 ads_service.1 slog2 22016 [INFO]: {device}[recv,1] log_buf[0x15 {payload}]"
+
+
+def test_tp_255_255_00_is_still_displayed():
+    line = _line("0x0D 0x32 0x06 0x00 0xFF 0xFF 0x00 0x39 0x4D 0x48 0x04 0x03")
+    parsed = ProductService._parsed("15", line)
+    assert parsed["tp_version"] == "255.255.00"
+
+
+def test_tp_uninitialized_15_frame_does_not_create_change_event():
+    records = [
+        ("ivi_touch", "15", _line("0x0D 0x32 0x06 0x00 0xFF 0xFF 0x00 0x39 0x4D 0x48 0x04 0x03")),
+        ("ivi_touch", "15", _line("0x0D 0x32 0x06 0x01 0x01 0x02 0x00 0x39 0x4D 0x48 0x04 0x04")),
+    ]
+    changes = ProductService.detect_changes(records)
+    assert not changes
+
+
+def test_valid_tp_change_still_can_be_detected():
+    records = [
+        ("ivi_touch", "15", _line("0x0D 0x32 0x06 0x00 0x01 0x02 0x00 0x39 0x4D 0x48 0x04 0x03")),
+        ("ivi_touch", "15", _line("0x0D 0x32 0x06 0x00 0x01 0x03 0x00 0x39 0x4D 0x48 0x04 0x03")),
+    ]
+    changes = ProductService.detect_changes(records)
+    assert any(item["field"] == "tp_version" for event in changes for item in event["items"])

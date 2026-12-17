@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>触摸轨迹 · Chery 8155</title>
+  <link rel="stylesheet" href="css/trajectory.css">
+  <script defer src="js/parsers.js"></script>
+  <script defer src="js/trajectory.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="touch" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 1 13 0M8 10a4 4 0 1 1 7 0"/><path d="M11.5 19 8 15.5c-1.3-1.5-3 .1-2 1.4l3.7 4.2c.6.6 1 .9 2 .9h5c1.6 0 2.5-1.3 2.7-3l.4-3.7c.1-1.2-.3-1.9-1.4-2.2L13 12V8.5a1.5 1.5 0 0 0-3 0v9"/></symbol>
+    <symbol id="folder" viewBox="0 0 24 24"><path d="M2 7V5a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Zm0 2h20"/></symbol>
+    <symbol id="settings" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></symbol>
+    <symbol id="file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 12h8m-8 4h6"/></symbol>
+    <symbol id="full" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></symbol>
+    <symbol id="restart" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16q0 1.2 1.3.6L20 12.8q1-.8 0-1.6L7.3 3.4Q6 2.8 6 4Z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="step" viewBox="0 0 24 24"><path fill="currentColor" d="M5 5v14l11-7z"/><path stroke-width="2.5" d="M19 5v14"/></symbol>
+    <symbol id="skip" viewBox="0 0 24 24"><path fill="currentColor" d="M3 6v12l9-6zm10 0v12l9-6z"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="chart" viewBox="0 0 24 24"><path stroke-width="3" d="M5 19v-6m7 6V4m7 15V9"/></symbol>
+  </svg>
+  <header><div class="bar">
+    <span class="app-icon"><svg><use href="#touch"/></svg></span>
+    <h1>触摸轨迹</h1><span class="model">Chery 8155</span>
+    <button id="openBtn"><svg><use href="#folder"/></svg>打开日志</button>
+    <input hidden type="file" id="logFileInput" accept=".txt,.log">
+    <button id="settingsBtn" aria-label="显示设置" title="显示设置"><svg><use href="#settings"/></svg></button>
+  </div></header>
+  <main>
+    <details id="notice" hidden><summary></summary><pre></pre></details>
+    <section id="player" class="panel" aria-label="轨迹播放器">
+      <div class="filebar"><svg><use href="#file"/></svg><span id="filename">未载入日志</span>
+        <span id="statusText" role="status">等待数据</span>
+      </div>
+      <div class="stage">
+        <div id="screen">
+          <canvas id="touchCanvas" aria-label="触摸轨迹画布"></canvas>
+          <div id="empty">
+            <svg><use href="#touch"/></svg>
+            <strong>拖入 Chery 8155 日志</strong>
+            <span>支持 .log 和 .txt 触摸报点文件</span>
+            <button id="chooseBtn" class="primary">选择文件</button>
+          </div>
+        </div>
+      </div>
+      <div class="caption">
+        <span class="key"><i></i>按下<i></i>移动<i></i>抬起</span>
+        <span id="dimensions">2560 × 1440</span>
+      </div>
+      <div class="transport">
+        <div class="scrub">
+          <span id="elapsed">00:00.000</span>
+          <div class="rail">
+            <canvas id="timelineRuler" aria-hidden="true"></canvas>
+            <input id="progressBar" type="range" min="0" max="1" step="1" value="0" aria-label="播放进度">
+          </div>
+          <span id="timeRange">00:00.000</span>
+        </div>
+        <div class="buttons">
+          <select id="speedSelect" aria-label="播放速度" title="播放速度">
+            <option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option>
+          </select>
+          <div class="center">
+            <button id="prevPressEventBtn" title="上一次按下或抬起" aria-label="上一个关键点"><svg class="reverse"><use href="#skip"/></svg></button>
+            <button id="prevFrameBtn" title="上一帧 (←)" aria-label="上一帧"><svg class="reverse"><use href="#step"/></svg></button>
+            <button id="playPauseBtn" class="primary" title="播放 / 暂停 (空格)" aria-label="播放"><svg><use href="#play"/></svg></button>
+            <button id="nextFrameBtn" title="下一帧 (→)" aria-label="下一帧"><svg><use href="#step"/></svg></button>
+            <button id="nextPressEventBtn" title="下一次按下或抬起" aria-label="下一个关键点"><svg><use href="#skip"/></svg></button>
+          </div>
+          <div class="end">
+            <button id="restartBtn" title="回到起点" aria-label="回到起点"><svg><use href="#restart"/></svg></button>
+            <button id="fullscreenBtn" title="切换全屏" aria-label="切换全屏"><svg><use href="#full"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <aside>
+      <section class="panel now">
+        <h2><svg><use href="#clock"/></svg>当前帧<button class="link" id="jumpBtn">跳转</button></h2>
+        <div id="currentAbsTime">--:--:--.---</div><div id="dateStr">尚无时间信息</div>
+        <div id="points"></div>
+      </section>
+      <section class="panel stats">
+        <h2><svg><use href="#chart"/></svg>事件统计</h2>
+        <div class="totals">
+          <div>手指数量<strong id="fingerCount">0</strong></div>
+          <div>事件总数<strong id="eventCount">0</strong></div>
+        </div>
+        <div class="filter">手指筛选<button class="link" id="showAll">全部显示</button></div>
+        <table><thead><tr><th>手指</th><th>按下</th><th>移动</th><th>抬起</th></tr></thead>
+          <tbody id="fingerStatsBody"></tbody>
+        </table>
+        <p id="statsNote">各手指次数随播放进度更新</p>
+      </section>
+    </aside>
+    <footer><span><kbd>空格</kbd> 播放 / 暂停</span><span><kbd>←</kbd> <kbd>→</kbd> 逐帧查看</span><span><kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd> 跳至按下或抬起</span></footer>
+  </main>
+  <dialog id="settingsDialog">
+    <form id="settingsForm">
+      <h2>显示设置</h2>
+      <label>画布宽度 (px)<input id="canvasWidth" type="number" min="100" max="5000" value="2560" required></label>
+      <label>画布高度 (px)<input id="canvasHeight" type="number" min="100" max="5000" value="1440" required></label>
+      <label>显示手指 ID<input id="showIds" type="checkbox" checked></label>
+      <label>显示坐标<input id="showCoords" type="checkbox" checked></label>
+      <label>显示网格<input id="showGrid" type="checkbox" checked></label>
+      <label>触点大小<input id="circleSize" type="range" min="3" max="13" value="7"></label>
+      <div class="actions"><button type="button" id="clearCanvasBtn">清除已绘轨迹</button><button class="primary">完成</button></div>
+    </form>
+  </dialog>
+  <dialog id="jumpDialog">
+    <form id="jumpForm">
+      <h2>跳转到日志时间</h2>
+      <input id="targetTime" type="datetime-local" step=".001" required aria-label="日志时间">
+      <p id="jumpError" role="alert"></p>
+      <div class="actions"><button type="button" id="cancelJump">取消</button><button class="primary">跳转</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

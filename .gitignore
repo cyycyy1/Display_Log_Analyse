@@ -1,0 +1,15 @@
+# Python 运行缓存
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# 应用运行输出
+output/
+
+# 构建及发布目录
+build/
+dist/
+release/
+
+# 运行日志
+logs/*.log
